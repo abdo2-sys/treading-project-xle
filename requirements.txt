@@ -1,0 +1,16 @@
+numpy>=1.26.0
+pandas>=2.1.0
+scipy>=1.11.0
+scikit-learn>=1.4.0
+statsmodels>=0.14.0
+arch>=6.2.0
+torch>=2.1.0
+yfinance>=0.2.40
+pyyaml>=6.0.1
+pyarrow>=14.0.0
+plotly>=5.18.0
+streamlit>=1.37.0
+pytest>=8.0.0
+reportlab>=4.0
+matplotlib>=3.7
+pandas_market_calendars>=4.4

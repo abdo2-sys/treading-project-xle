@@ -1,0 +1,28 @@
+
+# Environnement virtuel
+.venv/
+
+# Cache Python
+__pycache__/
+*.pyc
+
+# Cache des tests
+.pytest_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Informations sensibles
+.env
+
+# Configuration locale
+.vscode/
+
+# Fichiers temporaires
+*.tmp
+*.log
+
+# Données privées du simulateur (SQLite et ancienne sauvegarde JSON)
+/data/portfolio.db
+/data/portfolio.db-*
+/data/portfolio_state.json

@@ -1,0 +1,210 @@
+{
+    "parametres_strategie": {
+        "initial_capital": 100000.0,
+        "transaction_cost_bps": 10.0,
+        "signal_threshold_mult": 1.5,
+        "allow_short": false,
+        "use_garch_sizing": true
+    },
+    "convention_rendements": {
+        "previsions_et_cible_D03_D05": "rendements logarithmiques",
+        "rendement_marche_backtest": "expm1(actual_next_ret)",
+        "rendement_portefeuille": "weight * actual_simple_ret - tx_cost",
+        "signal": "règle historique inchangée sur prévisions logarithmiques",
+        "benchmark": "Buy & Hold XLE composé avec rendements simples",
+        "drawdown": "sommet incluant le capital avant la première séance"
+    },
+    "meilleure_strategie_validation": "SARIMAX (Économétrie D03)",
+    "recommandation_client_derniere_seance": {
+        "action": "RESTER EN CASH",
+        "allocation_pct": 0.0,
+        "montant_investi_usd": 0.0,
+        "cash_conserve_usd": 100000.0,
+        "rendement_prevu_pct": -1.961,
+        "prix_cible_usd": 67.38,
+        "regime_volatilite": "Calme",
+        "explication_client": "Une baisse (-1.96 %) est prévue. La stratégie Long-Only ne prend pas de position vendeuse."
+    },
+    "performances_comparatives_par_strategie": {
+        "SARIMAX (Économétrie D03)": {
+            "validation": {
+                "Capital_Final_Net_USD": 158697.86,
+                "Capital_Final_BuyHold_USD": 109978.47,
+                "Rendement_Total_Net_Pct": 58.7,
+                "Rendement_Total_Brut_Pct": 99.54,
+                "Rendement_BuyHold_Pct": 9.98,
+                "CAGR_Net_Pct": 26.09,
+                "CAGR_BuyHold_Pct": 4.89,
+                "Sharpe_Ratio_Net": 2.087,
+                "Sharpe_Ratio_BuyHold": 0.336,
+                "Sortino_Ratio_Net": 2.79,
+                "Max_Drawdown_Net_Pct": -9.28,
+                "Max_Drawdown_BuyHold_Pct": -17.33,
+                "Win_Rate_Jours_Actifs_Pct": 66.67,
+                "Nombre_Changements_Position": 335,
+                "Exposition_Moyenne_Pct": 40.55
+            },
+            "test": {
+                "Capital_Final_Net_USD": 119568.43,
+                "Capital_Final_BuyHold_USD": 170304.34,
+                "Rendement_Total_Net_Pct": 19.57,
+                "Rendement_Total_Brut_Pct": 45.32,
+                "Rendement_BuyHold_Pct": 70.3,
+                "CAGR_Net_Pct": 10.33,
+                "CAGR_BuyHold_Pct": 34.04,
+                "Sharpe_Ratio_Net": 0.913,
+                "Sharpe_Ratio_BuyHold": 1.346,
+                "Sortino_Ratio_Net": 1.271,
+                "Max_Drawdown_Net_Pct": -20.81,
+                "Max_Drawdown_BuyHold_Pct": -18.79,
+                "Win_Rate_Jours_Actifs_Pct": 56.31,
+                "Nombre_Changements_Position": 335,
+                "Exposition_Moyenne_Pct": 37.42
+            }
+        },
+        "RandomForest (ML D05)": {
+            "validation": {
+                "Capital_Final_Net_USD": 98240.11,
+                "Capital_Final_BuyHold_USD": 109978.47,
+                "Rendement_Total_Net_Pct": -1.76,
+                "Rendement_Total_Brut_Pct": 0.69,
+                "Rendement_BuyHold_Pct": 9.98,
+                "CAGR_Net_Pct": -0.89,
+                "CAGR_BuyHold_Pct": 4.89,
+                "Sharpe_Ratio_Net": -0.358,
+                "Sharpe_Ratio_BuyHold": 0.336,
+                "Sortino_Ratio_Net": -0.112,
+                "Max_Drawdown_Net_Pct": -4.51,
+                "Max_Drawdown_BuyHold_Pct": -17.33,
+                "Win_Rate_Jours_Actifs_Pct": 57.89,
+                "Nombre_Changements_Position": 35,
+                "Exposition_Moyenne_Pct": 2.85
+            },
+            "test": {
+                "Capital_Final_Net_USD": 96217.08,
+                "Capital_Final_BuyHold_USD": 170304.34,
+                "Rendement_Total_Net_Pct": -3.78,
+                "Rendement_Total_Brut_Pct": 0.73,
+                "Rendement_BuyHold_Pct": 70.3,
+                "CAGR_Net_Pct": -2.1,
+                "CAGR_BuyHold_Pct": 34.04,
+                "Sharpe_Ratio_Net": -0.345,
+                "Sharpe_Ratio_BuyHold": 1.346,
+                "Sortino_Ratio_Net": -0.175,
+                "Max_Drawdown_Net_Pct": -5.92,
+                "Max_Drawdown_BuyHold_Pct": -18.79,
+                "Win_Rate_Jours_Actifs_Pct": 58.73,
+                "Nombre_Changements_Position": 100,
+                "Exposition_Moyenne_Pct": 8.28
+            }
+        },
+        "HistGradientBoosting (ML D05)": {
+            "validation": {
+                "Capital_Final_Net_USD": 100981.95,
+                "Capital_Final_BuyHold_USD": 109978.47,
+                "Rendement_Total_Net_Pct": 0.98,
+                "Rendement_Total_Brut_Pct": 7.12,
+                "Rendement_BuyHold_Pct": 9.98,
+                "CAGR_Net_Pct": 0.49,
+                "CAGR_BuyHold_Pct": 4.89,
+                "Sharpe_Ratio_Net": 0.141,
+                "Sharpe_Ratio_BuyHold": 0.336,
+                "Sortino_Ratio_Net": 0.085,
+                "Max_Drawdown_Net_Pct": -5.05,
+                "Max_Drawdown_BuyHold_Pct": -17.33,
+                "Win_Rate_Jours_Actifs_Pct": 65.85,
+                "Nombre_Changements_Position": 77,
+                "Exposition_Moyenne_Pct": 6.66
+            },
+            "test": {
+                "Capital_Final_Net_USD": 101847.54,
+                "Capital_Final_BuyHold_USD": 170304.34,
+                "Rendement_Total_Net_Pct": 1.85,
+                "Rendement_Total_Brut_Pct": 9.29,
+                "Rendement_BuyHold_Pct": 70.3,
+                "CAGR_Net_Pct": 1.01,
+                "CAGR_BuyHold_Pct": 34.04,
+                "Sharpe_Ratio_Net": 0.177,
+                "Sharpe_Ratio_BuyHold": 1.346,
+                "Sortino_Ratio_Net": 0.112,
+                "Max_Drawdown_Net_Pct": -8.08,
+                "Max_Drawdown_BuyHold_Pct": -18.79,
+                "Win_Rate_Jours_Actifs_Pct": 59.09,
+                "Nombre_Changements_Position": 139,
+                "Exposition_Moyenne_Pct": 12.36
+            }
+        },
+        "LSTM (Deep Learning D05)": {
+            "validation": {
+                "Capital_Final_Net_USD": 88526.56,
+                "Capital_Final_BuyHold_USD": 109978.47,
+                "Rendement_Total_Net_Pct": -11.47,
+                "Rendement_Total_Brut_Pct": -4.58,
+                "Rendement_BuyHold_Pct": 9.98,
+                "CAGR_Net_Pct": -5.93,
+                "CAGR_BuyHold_Pct": 4.89,
+                "Sharpe_Ratio_Net": -0.386,
+                "Sharpe_Ratio_BuyHold": 0.336,
+                "Sortino_Ratio_Net": -0.407,
+                "Max_Drawdown_Net_Pct": -16.74,
+                "Max_Drawdown_BuyHold_Pct": -17.33,
+                "Win_Rate_Jours_Actifs_Pct": 52.63,
+                "Nombre_Changements_Position": 237,
+                "Exposition_Moyenne_Pct": 47.38
+            },
+            "test": {
+                "Capital_Final_Net_USD": 127233.59,
+                "Capital_Final_BuyHold_USD": 170304.34,
+                "Rendement_Total_Net_Pct": 27.23,
+                "Rendement_Total_Brut_Pct": 33.16,
+                "Rendement_BuyHold_Pct": 70.3,
+                "CAGR_Net_Pct": 14.17,
+                "CAGR_BuyHold_Pct": 34.04,
+                "Sharpe_Ratio_Net": 1.124,
+                "Sharpe_Ratio_BuyHold": 1.346,
+                "Sortino_Ratio_Net": 1.096,
+                "Max_Drawdown_Net_Pct": -6.35,
+                "Max_Drawdown_BuyHold_Pct": -18.79,
+                "Win_Rate_Jours_Actifs_Pct": 56.91,
+                "Nombre_Changements_Position": 159,
+                "Exposition_Moyenne_Pct": 35.46
+            }
+        },
+        "GRU (Deep Learning D05)": {
+            "validation": {
+                "Capital_Final_Net_USD": 79439.8,
+                "Capital_Final_BuyHold_USD": 109978.47,
+                "Rendement_Total_Net_Pct": -20.56,
+                "Rendement_Total_Brut_Pct": -15.02,
+                "Rendement_BuyHold_Pct": 9.98,
+                "CAGR_Net_Pct": -10.91,
+                "CAGR_BuyHold_Pct": 4.89,
+                "Sharpe_Ratio_Net": -0.91,
+                "Sharpe_Ratio_BuyHold": 0.336,
+                "Sortino_Ratio_Net": -0.87,
+                "Max_Drawdown_Net_Pct": -26.8,
+                "Max_Drawdown_BuyHold_Pct": -17.33,
+                "Win_Rate_Jours_Actifs_Pct": 47.83,
+                "Nombre_Changements_Position": 217,
+                "Exposition_Moyenne_Pct": 35.1
+            },
+            "test": {
+                "Capital_Final_Net_USD": 130596.91,
+                "Capital_Final_BuyHold_USD": 170304.34,
+                "Rendement_Total_Net_Pct": 30.6,
+                "Rendement_Total_Brut_Pct": 41.4,
+                "Rendement_BuyHold_Pct": 70.3,
+                "CAGR_Net_Pct": 15.82,
+                "CAGR_BuyHold_Pct": 34.04,
+                "Sharpe_Ratio_Net": 1.212,
+                "Sharpe_Ratio_BuyHold": 1.346,
+                "Sortino_Ratio_Net": 1.12,
+                "Max_Drawdown_Net_Pct": -8.0,
+                "Max_Drawdown_BuyHold_Pct": -18.79,
+                "Win_Rate_Jours_Actifs_Pct": 58.33,
+                "Nombre_Changements_Position": 242,
+                "Exposition_Moyenne_Pct": 32.47
+            }
+        }
+    }
+}
