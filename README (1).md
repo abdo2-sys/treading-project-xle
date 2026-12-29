@@ -31,3 +31,10 @@ B04_Quant_Lab_V2/
 │       └── ml_dl.py            # RandomForest, HistGB, SVR, LSTM, GRU, Conv1D-BiGRU
 ├── tests/                      # Suite de tests unitaires et anti-leakage (pytest)
 └── requirements.txt
+
+## 🚀 Démonstration en ligne
+
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://abdo2-sys-treading-project-xle-appstreamlit-app-2w9o2t.streamlit.app)
+
+Testez notre application directement en ligne,
+sans installation ni configuration.
