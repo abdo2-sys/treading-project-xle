@@ -34,9 +34,9 @@ B04_Quant_Lab_V2/
 
 ## 🚀 Démonstration en ligne
 
-[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://abdo2-sys-treading-project-xle-appstreamlit-app-2w9o2t.streamlit.app)
-
+(https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://abdo2-sys-treading-project-xle-appstreamlit-app-2w9o2t.streamlit.app)
 Testez notre application directement en ligne,
 sans installation ni configuration.
+
 ## Démo vidéo
-[![Aperçu de la démo](https://youtu.be/dnh8zg43qIE)
+(https://youtu.be/dnh8zg43qIE)
