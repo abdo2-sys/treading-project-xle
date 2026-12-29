@@ -38,3 +38,5 @@ B04_Quant_Lab_V2/
 
 Testez notre application directement en ligne,
 sans installation ni configuration.
+## Démo vidéo
+[![Aperçu de la démo](https://youtu.be/dnh8zg43qIE)
