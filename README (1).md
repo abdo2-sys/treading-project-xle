@@ -33,7 +33,6 @@ B04_Quant_Lab_V2/
 └── requirements.txt
 
 ## 🚀 Démonstration en ligne
-
 (https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://abdo2-sys-treading-project-xle-appstreamlit-app-2w9o2t.streamlit.app)
 Testez notre application directement en ligne,
 sans installation ni configuration.
