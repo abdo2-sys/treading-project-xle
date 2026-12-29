@@ -16,6 +16,6 @@
         "rendement_prevu_pct": 0.03,
         "prix_cible_usd": 68.73,
         "regime_volatilite": "Calme",
-        "explication_client": "Le mouvement prévu (+0.03 %) est insuffisant pour couvrir les frais et le risque en régime Calme. Protection du capital en liquidités."
+        "explication_client": "Le rendement prévu (+0.03 %) ne franchit pas le seuil de signal (0.15 %). Allocation cible : 0 %."
     }
 }

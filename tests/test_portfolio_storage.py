@@ -26,8 +26,8 @@ class TestPortfolios(unittest.TestCase):
         # Execute the pure domain functions actually used by Streamlit, without UI/network.
         tree = ast.parse((Path(__file__).resolve().parents[1]/"app"/"streamlit_app.py").read_text(encoding="utf-8"))
         names = {"apply_wallet_operation", "calculate_advanced_rebalance", "sync_advanced_wallet",
-                 "commit_advanced_rebalance", "commit_wallet_operation", "has_first_purchase",
-                 "compute_beginner_simulation", "simulate_alerts_in_test_db",
+                  "commit_advanced_rebalance", "commit_wallet_operation", "get_navigation_pages",
+                 "get_navigation_label", "render_beginner_mode", "simulate_alerts_in_test_db",
                  "beginner_decision_reason", "advanced_decision_reason", "decision_context", "decision_status"}
         functions = [node for node in tree.body if isinstance(node,ast.FunctionDef) and node.name in names]
         self.context = {"math":math,"pd":pd,"st":SimpleNamespace(session_state={},error=lambda s:None),
@@ -227,43 +227,42 @@ class TestPortfolios(unittest.TestCase):
         self.assertEqual(PortfolioStore(self.path).get_preferences("beginner"),{"model":"LSTM"})
         self.assertEqual(self.store.get_preferences("advanced"),{})
 
-    def test_simulator_unlock_after_confirmed_purchase(self):
-        can_open = self.context["has_first_purchase"]
+    def test_simulator_reserved_for_advanced_before_and_after_purchase(self):
+        get_pages = self.context["get_navigation_pages"]
+        simulator = "3. Simulateur de Stratégie"
         apply = self.context["apply_wallet_operation"]
-        self.assertFalse(can_open(self.b))
+        self.assertNotIn(simulator, get_pages("Débutant"))
+        self.assertIn(simulator, get_pages("Avancé"))
+
         deposit = apply(self.b, "DEPOT", amount=1000)
         wallet = self.store.commit("beginner", self.b["revision"], deposit, [deposit["history"][-1]])
-        self.assertFalse(can_open(wallet))
-        # A purchase prepared but not committed must not unlock the database-backed menu.
-        pending = apply(wallet, "ACHAT", amount=400, price=50, fee_rate=.001, session_date=self.date)
-        self.assertFalse(can_open(self.store.load("beginner")))
-        wallet = self.store.commit("beginner", wallet["revision"], pending, [pending["history"][-1]], 50, self.date)
-        self.assertTrue(can_open(wallet))
-        self.assertTrue(can_open(PortfolioStore(self.path).load("beginner")))
-        # All holdings sold: the historical purchase still unlocks the simulator.
+        self.assertNotIn(simulator, get_pages("Débutant"))
+
+        purchase = apply(wallet, "ACHAT", amount=400, price=50, fee_rate=.001, session_date=self.date)
+        wallet = self.store.commit("beginner", wallet["revision"], purchase, [purchase["history"][-1]], 50, self.date)
+        self.assertGreater(wallet["shares"], 0)
+        self.assertNotIn(simulator, get_pages("Débutant"))
+        self.assertIn(simulator, get_pages("Avancé"))
+
         sale = apply(wallet, "VENTE", quantity=wallet["shares"], price=53, session_date=self.date)
         wallet = self.store.commit("beginner", wallet["revision"], sale, [sale["history"][-1]], 53, self.date)
         self.assertEqual(wallet["shares"], 0)
-        self.assertTrue(can_open(PortfolioStore(self.path).load("beginner")))
-        self.assertFalse(can_open(self.store.load("advanced")))
+        self.assertNotIn(simulator, get_pages("Débutant"))
+        self.assertIn(simulator, get_pages("Avancé"))
 
-    def test_beginner_simulation_separate_periods_and_risk_limit(self):
-        data = pd.DataFrame({
-            "split": ["val", "val", "test", "test"],
-            "actual_next_ret": np.log1p([.01, -.01, .02, .01]),
-            "model": [.02, .02, .02, .02],
-            "var_95_pct": [.04, .04, .04, .04],
-            "max_allowed_weight": [.8, .8, .8, .8],
-        }, index=pd.date_range("2024-12-30", periods=4))
-        before = self.store.load("beginner")
-        results = self.context["compute_beginner_simulation"](data, "model", 1000, 10, .02)
-        self.assertEqual(set(results), {"val", "test"})
-        for bt, metrics in results.values():
-            self.assertTrue((bt["weight"] <= .5).all())
-            self.assertAlmostEqual(bt["turnover"].iloc[0], .5)
-            self.assertAlmostEqual(metrics["Capital_Final_Net_USD"], round(bt["equity_net"].iloc[-1], 2))
-        self.assertEqual(self.store.load("beginner"), before)
-        self.assertEqual(len(data.columns), 5)
+    def test_beginner_menu_numbering_and_obsolete_route(self):
+        pages = self.context["get_navigation_pages"]("Débutant")
+        self.assertEqual(len(pages), 6)
+        self.assertEqual(len(self.context["get_navigation_pages"]("Avancé")), 7)
+        labels = [self.context["get_navigation_label"](page, pages) for page in pages]
+        self.assertEqual(labels[2], "3. Alertes & Explorateur de Risque")
+        self.assertEqual(labels[-1], "6. Journal des décisions")
+        # Direct access from an obsolete session must return before loading a wallet.
+        messages = []
+        self.context["st"].warning = messages.append
+        self.context["render_beginner_mode"]("3. Simulateur de Stratégie", False, None)
+        self.assertTrue(messages)
+        self.assertEqual(self.context["st"].session_state, {})
 
     def test_alert_sandbox_no_real_data_changes(self):
         settings = {"gain_enabled":True, "gain_pct":5.0,

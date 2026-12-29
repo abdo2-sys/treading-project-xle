@@ -812,14 +812,6 @@ def load_wallet():
     return store.get_or_create("beginner", wallet)
 
 
-def has_first_purchase(wallet):
-    """Vrai uniquement si un achat a été enregistré dans l'historique."""
-    return any(
-        entry.get("Action") == "ACHAT"
-        for entry in wallet.get("history", [])
-    )
-
-
 def apply_wallet_operation(wallet, action, amount=0.0, quantity=0.0, price=None,
                            fee_rate=0.0, model=None, session_date=None):
     """Calcule un nouvel état; aucun achat à crédit ni vente à découvert."""
@@ -1090,7 +1082,7 @@ def persist_preferences(mode, keys):
 
 
 BEGINNER_PREFS = ("beginner_model_col", "beginner_tx_bps", "beginner_var_budget_pct",
-                  "beginner_risk_mult", "beginner_capital", "beginner_allow_short")
+                  "beginner_risk_mult", "beginner_capital")
 ADVANCED_PREFS = ("model_col", "tx_bps", "allow_short", "risk_mult", "capital")
 
 
@@ -1297,6 +1289,27 @@ def render_decision_journal(mode):
 # ==============================================================================
 # EN-TÊTE ET NAVIGATION LATÉRALE
 # ==============================================================================
+def get_navigation_pages(user_mode):
+    """Le simulateur historique est exclusivement réservé au mode Avancé."""
+    pages = [
+        "1. Recommandation du Jour",
+        "2. Mon Portefeuille & Performance",
+        "3. Simulateur de Stratégie",
+        "4. Alertes & Explorateur de Risque",
+        "5. Marché XLE — Trading Dashboard",
+        "6. Suivi des prévisions IA",
+        "7. Journal des décisions",
+    ]
+    if user_mode == "Débutant":
+        pages.remove("3. Simulateur de Stratégie")
+    return pages
+
+
+def get_navigation_label(page, pages):
+    """Renumérote les libellés visibles sans modifier les identifiants de routage."""
+    return f"{pages.index(page) + 1}. {page.split('. ', 1)[1]}"
+
+
 st.markdown(
     """
     <div class="hero-banner">
@@ -1319,30 +1332,14 @@ with st.sidebar:
     else:
         st.caption("Version initiale · portefeuille de simulation · réglages avancés")
     st.divider()
-    pages = [
-        "1. Recommandation du Jour",
-        "2. Mon Portefeuille & Performance",
-        "3. Simulateur de Stratégie",
-        "4. Alertes & Explorateur de Risque",
-        "5. Marché XLE — Trading Dashboard",
-        "6. Suivi des prévisions IA",
-        "7. Journal des décisions",
-    ]
-    # Déblocage persistant du simulateur après un achat confirmé.
-    # L'accès ne dépend ni du signal actuel ni du nombre de parts encore détenues.
-    if user_mode == "Débutant":
-        try:
-            navigation_wallet = load_wallet()
-        except (OSError, ValueError, TypeError, sqlite3.Error) as exc:
-            st.error(f"Impossible de lire le portefeuille SQLite : {exc}")
-            st.stop()
-        if not has_first_purchase(navigation_wallet):
-            pages.remove("3. Simulateur de Stratégie")
-            st.caption("🔒 Le simulateur de stratégie sera disponible après votre premier achat confirmé.")
+    pages = get_navigation_pages(user_mode)
     navigation_key = "navigation_beginner" if user_mode == "Débutant" else "navigation_advanced"
     if st.session_state.get(navigation_key) not in pages:
         st.session_state[navigation_key] = pages[0]
-    page = st.radio("Choisissez un écran :", pages, key=navigation_key)
+    page = st.radio(
+        "Choisissez un écran :", pages, key=navigation_key,
+        format_func=lambda screen: get_navigation_label(screen, pages),
+    )
 
     st.divider()
     st.subheader("Source de données")
@@ -1374,141 +1371,13 @@ if page == "6. Suivi des prévisions IA":
 # ==============================================================================
 # MODES D'UTILISATION : deux versions indépendantes dans la même application.
 # ==============================================================================
-def compute_beginner_simulation(merged, model_col, capital, tx_bps, var_budget_fraction):
-    """Simule Validation et Test indépendamment, avec GARCH + limite VaR."""
-    if not math.isfinite(capital) or capital <= 0:
-        raise ValueError("Le capital simulé doit être strictement positif.")
-    if not 0 <= var_budget_fraction <= 1 or not 0 <= tx_bps <= 50:
-        raise ValueError("Paramètres de simulation invalides.")
-    required = {"split", "actual_next_ret", model_col, "var_95_pct", "max_allowed_weight"}
-    if not required.issubset(merged.columns):
-        raise ValueError("Données historiques ou prévision du modèle indisponibles.")
-    history = merged.copy().sort_index()
-    for col in ("actual_next_ret", model_col, "var_95_pct", "max_allowed_weight"):
-        history[col] = pd.to_numeric(history[col], errors="coerce")
-    # Absence de prévision valide : ne rien simuler plutôt que supposer un rendement.
-    # Ne pas supprimer des journées internes car cela fausserait le capital.
-    results = {}
-    for split in ("val", "test"):
-        subset = history.loc[history["split"] == split].copy()
-        if subset.empty:
-            continue
-        if not np.isfinite(subset[["actual_next_ret", model_col]].to_numpy()).all():
-            raise ValueError(f"Des rendements ou prévisions manquent dans la période {split}.")
-        rates = subset["var_95_pct"]
-        valid_rates = rates.where(np.isfinite(rates) & (rates > 0))
-        var_weight = (var_budget_fraction / valid_rates).clip(0.0, 1.0).fillna(0.0)
-        garch_weight = subset["max_allowed_weight"].where(
-            np.isfinite(subset["max_allowed_weight"]), 0.0
-        ).clip(0.0, 1.0)
-        subset["max_allowed_weight"] = np.minimum(garch_weight, var_weight)
-        # Chaque période démarre en cash, avec son propre capital et ses frais.
-        backtest = run_strategy_backtest(
-            df_merged=subset, pred_col=model_col, initial_capital=capital,
-            transaction_cost_bps=tx_bps, allow_short=False, use_garch_sizing=True,
-        )
-        results[split] = (backtest, compute_strategy_metrics(backtest, capital))
-    return results
-
-
-def render_beginner_strategy_simulator(wallet):
-    """Page autonome disponible après le premier achat sauvegardé dans SQLite."""
-    st.subheader("3. Simulateur de Stratégie — Débutant")
-    if not has_first_purchase(wallet):
-        st.warning("Le simulateur est verrouillé jusqu'à votre premier achat confirmé.")
-        return
-    st.success("Simulateur débloqué : votre premier achat XLE a été enregistré.")
-    st.caption(
-        "Simulation historique automatique Long-Only. Elle repose sur les prévisions "
-        "D03/D05 enregistrées et n'exécute aucune transaction dans votre portefeuille."
-    )
-    try:
-        _, merged, _ = load_default_pipeline_outputs()
-    except Exception as exc:
-        st.error(f"Historique du projet indisponible : {exc}")
-        return
-    st.caption("Source fixe : données historiques du projet. Le cours en direct et le CSV importé n'altèrent pas ce backtest.")
-    models = {name: col for name, col in WALLET_MODELS.items() if col in merged.columns}
-    if not models:
-        st.error("Aucun modèle historique disponible.")
-        return
-    names = list(models)
-    selected = st.session_state.get("beginner_model_col")
-    idx = next((i for i, n in enumerate(names) if models[n] == selected), 0)
-    # Ces widgets ne changent pas le modèle, le budget VaR ni les frais du portefeuille.
-    with st.form("beginner_strategy_sim_form"):
-        c1, c2 = st.columns(2)
-        with c1:
-            model_name = st.selectbox("Modèle à simuler", names, index=idx)
-            capital = st.number_input("Capital virtuel du backtest ($)", min_value=0.01,
-                                      value=max(0.01, float(wallet["deposits"])),
-                                      step=100.0, format="%.2f")
-        with c2:
-            var_budget = st.number_input(
-                "Budget VaR 95 % simulé (%)", min_value=0.0, max_value=100.0,
-                value=float(st.session_state["beginner_var_budget_pct"]), step=0.1,
-            )
-            tx_bps = st.number_input(
-                "Frais simulés (points de base)", min_value=0.0, max_value=50.0,
-                value=min(50.0, max(0.0, float(st.session_state["beginner_tx_bps"]))), step=1.0,
-            )
-        submitted = st.form_submit_button("Lancer la simulation", type="primary")
-    if submitted:
-        st.session_state["beginner_simulation_params"] = (
-            model_name, float(capital), float(tx_bps), float(var_budget),
-        )
-    params = st.session_state.get("beginner_simulation_params")
-    if params is None:
-        st.info("Choisissez les paramètres puis lancez votre simulation.")
-        return
-    model_name, capital, tx_bps, var_budget = params
-    if model_name not in models:
-        st.warning("Le modèle sélectionné n'est plus disponible. Relancez une simulation.")
-        return
-    try:
-        results = compute_beginner_simulation(
-            merged, models[model_name], capital, tx_bps, var_budget / 100.0,
-        )
-    except Exception as exc:
-        st.error(f"Simulation historique indisponible : {exc}")
-        return
-    st.markdown(f"#### Résultats : {model_name}")
-    st.caption(f"Capital par période : {capital:,.2f} $ · Budget VaR : {var_budget:.2f} % · Frais : {tx_bps:.1f} bps")
-    if not results:
-        st.warning("Aucune période de validation ou de test disponible.")
-        return
-    for split, title in (("val", "Validation (2023–2024)"),
-                         ("test", "Test (2025–30/10/2026)")):
-        if split not in results:
-            continue
-        bt, metrics = results[split]
-        st.markdown("##### " + title)
-        cols = st.columns(4)
-        cols[0].metric("Capital final net", f"{metrics['Capital_Final_Net_USD']:,.2f} $",
-                       f"{metrics['Rendement_Total_Net_Pct']:+.2f} %")
-        cols[1].metric("Baisse maximale", f"{metrics['Max_Drawdown_Net_Pct']:.2f} %",
-                       f"XLE : {metrics['Max_Drawdown_BuyHold_Pct']:.2f} %", delta_color="off")
-        cols[2].metric("Ratio de Sharpe", f"{metrics['Sharpe_Ratio_Net']:.2f}")
-        cols[3].metric("Jours actifs gagnants", f"{metrics['Win_Rate_Jours_Actifs_Pct']:.1f} %")
-        fig = go.Figure()
-        fig.add_trace(go.Scatter(x=bt.index, y=bt["equity_net"], mode="lines",
-                                 name="Stratégie nette", line=dict(color="#0D7490", width=3)))
-        fig.add_trace(go.Scatter(x=bt.index, y=bt["equity_buy_hold"], mode="lines",
-                                 name="Buy & Hold XLE", line=dict(color="#94A3B8", dash="dash")))
-        fig.add_hline(y=capital, line_dash="dot", line_color="#64748B")
-        fig.update_layout(height=320, hovermode="x unified", yaxis_title="Capital (USD)",
-                          xaxis_title="Séance historique", margin=dict(t=15, b=10, l=15, r=15),
-                          legend=dict(orientation="h"))
-        st.plotly_chart(fig, use_container_width=True, key=f"beginner_sim_{split}")
-    st.caption(
-        "Les périodes Validation et Test repartent chacune en cash avec le même capital. "
-        "Les frais simulés portent sur la variation d'exposition. La courbe ne reproduit pas "
-        "vos opérations manuelles ; les performances passées ne garantissent pas les performances futures."
-    )
-
-
 def render_beginner_mode(page, live_mode, uploaded):
-    # Capital scientifique du backtest distinct de l'argent virtuel du client.
+    # Bloque un ancien écran conservé en session ou un appel direct inattendu.
+    if page not in get_navigation_pages("Débutant"):
+        st.warning("Cet écran n'est pas disponible en mode Débutant.")
+        return
+
+    # Capital de référence pour l'audit historique, distinct du portefeuille virtuel.
     if "beginner_capital" not in st.session_state:
         st.session_state["beginner_capital"] = 100000.0
     try:
@@ -1521,8 +1390,6 @@ def render_beginner_mode(page, live_mode, uploaded):
         st.session_state["beginner_model_col"] = "pred_ml_random_forest"
     if "beginner_tx_bps" not in st.session_state:
         st.session_state["beginner_tx_bps"] = 10.0
-    if "beginner_allow_short" not in st.session_state:
-        st.session_state["beginner_allow_short"] = False  # backtest uniquement
     if "beginner_risk_mult" not in st.session_state:
         st.session_state["beginner_risk_mult"] = 1.0
     if "beginner_var_budget_pct" not in st.session_state:
@@ -1530,10 +1397,6 @@ def render_beginner_mode(page, live_mode, uploaded):
         st.session_state["beginner_var_budget_pct"] = 2.0
 
     restore_preferences("beginner", BEGINNER_PREFS)
-    if page == "3. Simulateur de Stratégie":
-        render_beginner_strategy_simulator(wallet)
-        return
-
     if page == "1. Recommandation du Jour":
         with st.sidebar:
             st.divider()
@@ -1750,10 +1613,7 @@ def render_beginner_mode(page, live_mode, uploaded):
                         wallet, decision_id=decision_id, action="ACHAT", amount=buy_amount, price=market_price,
                         fee_rate=fee_rate, model=st.session_state["beginner_model_col"], session_date=market_date,
                     ):
-                        st.session_state["wallet_notice"] = (
-                            "Premier achat enregistré. Le Simulateur de Stratégie est maintenant accessible dans la navigation."
-                            if not has_first_purchase(wallet) else "Achat simulé enregistré."
-                        )
+                        st.session_state["wallet_notice"] = "Achat simulé enregistré."
                         st.rerun()
             elif signal == "VENDRE" and can_trade and shares > 0:
                 sell_all = st.checkbox("Vendre toutes mes parts", value=False)
@@ -1884,7 +1744,7 @@ def render_beginner_mode(page, live_mode, uploaded):
     # ÉCRAN 4 : ALERTES & EXPLORATEUR DE RISQUE (RISK & ALERTS)
     # ==============================================================================
     elif page == "4. Alertes & Explorateur de Risque":
-        st.subheader("4. Alertes & Explorateur de Risque")
+        st.subheader("3. Alertes & Explorateur de Risque")
 
         col_r1, col_r2 = st.columns(2)
         regime = today_order["regime_volatilite"]
